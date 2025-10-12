@@ -1,0 +1,3 @@
+[submodule "hw1/MyProject/lib/forge-std"]
+	path = hw1/MyProject/lib/forge-std
+	url = https://github.com/foundry-rs/forge-std
