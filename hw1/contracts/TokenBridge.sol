@@ -42,7 +42,7 @@ contract TokenBridge is AccessControl {
 
         processedDeposits[depositId] = true;
 
-        token.burn(msg.sender, amount);
+        // token.burn(msg.sender, amount);
 
         emit Deposit(depositId, msg.sender, amount, targetAddress);
     }

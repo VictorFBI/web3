@@ -1,57 +1,34 @@
-# Sample Hardhat 3 Beta Project (`mocha` and `ethers`)
+# Запуск проекта
+* Открыть 3 консоли
+* `npx hardhat node --port 8545` в первой консоли
+* `npx hardhat node --port 8546` во второй
+* Из папки backend `make run`. Это автоматизация процесса компиляции и деплоя контрактов, а также запуска сервера. В третьей консоли]
 
-This project showcases a Hardhat 3 Beta project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+# Запуск тестов
+* Из папки TestFoundryProject `forge test`
 
-To learn more about the Hardhat 3 Beta, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3 Beta](https://hardhat.org/hardhat3-beta-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+# Архитектура моста
+В каждой сети должен быть развернут свой токен и свой мост. 
+## Токен
+* Имеет систему ролей и управления ими
+* Предоставляет функции mint и burn. Обе - под соответствующими ролями
+## Мост
+* Имеет систему ролей и управления ими (через grantRole, неявно, предоставляется либой)
+* Mint токенов доступен только под ролью оператора. По умолчанию - она есть только у деплоера контракта моста
+* Deposit токенов доступен всем в сети (но если у человека нет токенов, то на этапе burn произойдет автоматический реджект)
+## Сервер
+* Слушает события Deposit, по получении которого инициирует минт токенов в целевой сети (от имени моста в этой сети)
+* Слушает события Withdraw (кидаются в функции mint моста). На них ничего не делает, кроме логирования
+## Алгоритм перевода токенов
+* Убедиться, что в сети 1 есть Х токенов
+* Вызвать в сети 1 `Deposit` у моста, указав необходимые параметры (обязательно `amount <= X`, иначе реджект на этапе burn)
+* Остальную работу автоматически сделает сервер (прослушает событие, иницирует burn в сети 1, mint в сети 2)
+* Каждая операция депозита должна сопровождаться уникальным `depositId`, иначе система будет реджектить депозит токенов, даже если у человека достаточное их количество на счету
 
-## Project Overview
+# Про аккаунты
+* Деплой токена и моста в каждой сети от аккаунта 0 (0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266)
+* Перевод токенов между сетями от аккаунта 7 сети 1 в аккаунт 7 сети 2 (адрес 7го аккаунта - 0x14dc79964da2c08b23698b3d3cc7ca32193d9955)
+* Номера и адреса аккаунтов можно подглядеть в консоли после `npx hardhat node`
 
-This example project includes:
-
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
-
-## Usage
-
-### Running Tests
-
-To run all the tests in the project, execute the following command:
-
-```shell
-npx hardhat test
-```
-
-You can also selectively run the Solidity or `mocha` tests:
-
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
-```
-
-### Make a deployment to Sepolia
-
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
-
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
-```
-
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
-
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
-
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
-```
-
-After setting the variable, you can run the deployment with the Sepolia network:
-
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
-```
+# Честно
+В `TokenBridge` по какой-то причине не работает `token.burn`, так что я его закомментировал, чтобы потестить работу сервера (и сервер работает). Битый час сидел, разобраться не смог почему так. Как будто проблема с тем, что burn падает по причине того, что не хватает токенов. То есть токенов на счету меньше, чем пытаемся сжечь. Сталкивался с такой проблемой при написании тестов на контракт моста в функциях `testDeposit` и `testDepositFailsTwice`, но при ручном тестировании разобраться не получилось, почему так. Если укажете на ошибку, то буду очень благодарен :)

@@ -5,7 +5,7 @@ import 'dotenv/config';
 const RPC_URL = "http://127.0.0.1:8545";
 const PROVIDER = new ethers.JsonRpcProvider(RPC_URL);
 
-const DEPOSIT_ID = 1;
+const DEPOSIT_ID = 5;
 
 const TOKEN_DEPLOYER_PRIVATE_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"; // 0th account
 const TOKEN_DEPLOYER_WALLET = new ethers.Wallet(TOKEN_DEPLOYER_PRIVATE_KEY, PROVIDER);
@@ -26,11 +26,8 @@ async function main() { // transmit tokens from 1st to 2nd network
     const bridgeContractWithSigner = bridgeContract.connect(USER_WALLET);
     const tokenContractWithSigner = tokenContract.connect(TOKEN_DEPLOYER_WALLET);
 
-    console.log("before funcs");
     tokenContractWithSigner.mint("0x14dc79964da2c08b23698b3d3cc7ca32193d9955", 22) // mint 22 tokens to 7th account
-    console.log("after mint");
-    bridgeContractWithSigner.deposit(DEPOSIT_ID, 10, "0x14dc79964da2c08b23698b3d3cc7ca32193d9955"); // deposit 10 tokens from 7th account in order to transmit it to other network
-    console.log("after depo");
+    bridgeContractWithSigner.deposit(DEPOSIT_ID, 10, "0x14dc79964da2c08b23698b3d3cc7ca32193d9955"); // deposit 10 tokens from 7th account in order to transmit it to the other network
 }
 
 main().catch(console.error);
